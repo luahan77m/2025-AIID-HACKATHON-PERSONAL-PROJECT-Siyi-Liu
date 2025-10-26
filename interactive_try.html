@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>虚镜之下 - 交互式电影体验</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #0c0c1d, #1a1a2e, #16213e);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px 0;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 3.2em;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #667eea, #764ba2, #667eea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+
+        .movie-section {
+            background: rgba(26, 26, 46, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .movie-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #1a1a2e;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+        }
+
+        .video-player {
+            width: 100%;
+            height: auto;
+            display: block;
+            backface-visibility: hidden;
+            transform: translateZ(0);
+            will-change: transform;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+
+        .start-screen {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .start-screen h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #4ecdc4;
+        }
+
+        .start-screen p {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            padding: 18px 50px;
+            font-size: 1.4em;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 60;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .controls:hover {
+            opacity: 1;
+        }
+
+        .control-btn {
+            background: rgba(26, 26, 46, 0.8);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(15px);
+            font-size: 0.95em;
+            font-weight: 500;
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            z-index: 55;
+            cursor: pointer;
+            transition: height 0.2s ease;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1);
+            width: 0%;
+            position: relative;
+        }
+
+        .progress-handle {
+            position: absolute;
+            top: 50%;
+            right: -8px;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .progress-container:hover {
+            height: 12px;
+        }
+        
+        .progress-container:hover .progress-handle {
+            opacity: 1;
+        }
+
+        .info-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-section h3 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: #4ecdc4;
+        }
+
+        .info-section p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .feature-list li:before {
+            content: "🎬 ";
+            margin-right: 10px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .choice-overlay {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 600px;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .choice-screen {
+            text-align: center;
+            padding: 20px;
+            max-width: 600px;
+            pointer-events: auto;
+        }
+
+        .choice-screen h2 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            padding: 12px 24px;
+            border-radius: 16px;
+            background: rgba(0,0,0,0.3);
+            line-height: 1.3;
+        }
+
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 30px;
+            font-size: 1.1em;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 220px;
+            margin: 8px 0;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .choice-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .movie-section {
+                padding: 20px;
+            }
+            
+            .controls {
+                bottom: 10px;
+                gap: 10px;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>虚镜之下</h1>
+            <p>沉浸式交互式电影体验 - 你的选择决定结局</p>
+        </div>
+
+        <div class="movie-section">
+            <div class="movie-container">
+                <video id="moviePlayer" class="video-player">
+                    <source src="主线1.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放
+                </video>
+                
+                <div class="video-overlay" id="startOverlay">
+                    <div class="start-screen">
+                        <h2>欢迎来到心渊之地</h2>
+                        <p>
+                            在这里，每一个选择都将影响故事的走向。<br>
+                            跟随主角的脚步，探索内心的真实声音。<br>
+                            你准备好开始这段旅程了吗？
+                        </p>
+                        <button class="start-btn" onclick="startMovie()">开始观影</button>
+                    </div>
+                </div>
+
+                <div class="controls hidden" id="movieControls">
+                    <button class="control-btn" onclick="togglePlay()">播放/暂停</button>
+                    <button class="control-btn" onclick="restartMovie()">重新开始</button>
+                </div>
+
+                <div class="progress-container hidden" id="progressContainer">
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-handle"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="choice-overlay hidden" id="choiceOverlay">
+            <div class="choice-screen">
+                <h2 id="choiceTitle">做出你的选择</h2>
+                <div class="choice-buttons" id="choiceButtons">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('moviePlayer');
+        const startOverlay = document.getElementById('startOverlay');
+        const movieControls = document.getElementById('movieControls');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressHandle = progressContainer.querySelector('.progress-handle');
+        const choiceOverlay = document.getElementById('choiceOverlay');
+        const choiceTitle = document.getElementById('choiceTitle');
+        const choiceButtons = document.getElementById('choiceButtons');
+
+        let isDragging = false;
+        let currentScene = 'start';
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM内容加载完成');
+            console.log('页面元素状态:', {
+                video: !!video,
+                startOverlay: !!startOverlay,
+                movieControls: !!movieControls,
+                progressContainer: !!progressContainer,
+                progressBar: !!progressBar,
+                progressHandle: !!progressHandle,
+                choiceOverlay: !!choiceOverlay,
+                choiceTitle: !!choiceTitle,
+                choiceButtons: !!choiceButtons
+            });
+            
+            // 检查视频元素
+            if (video) {
+                console.log('视频元素详细信息:', {
+                    src: video.src,
+                    readyState: video.readyState,
+                    networkState: video.networkState,
+                    error: video.error,
+                    duration: video.duration
+                });
+            }
+        });
+
+        // 全局错误处理
+        window.addEventListener('error', function(e) {
+            console.error('全局错误捕获:', e.error);
+            console.error('错误信息:', e.message);
+            console.error('错误文件:', e.filename);
+            console.error('错误行号:', e.lineno);
+        });
+
+        // 故事配置
+        const storyConfig = {
+            start: {
+                video: '主线1.mp4',
+                hasChoice: true,
+                choiceTitle: '前方出现了分歧的道路...',
+                choices: [
+                    { text: '继续向左前进', nextScene: 'branch1' },
+                    { text: '跟随雷朗，向右前进', nextScene: 'branch2' }
+                ]
+            },
+            branch1: {
+                video: '分支1.mp4',
+                hasChoice: false,
+                nextScene: 'main2'
+            },
+            branch2: {
+                video: '分支2.mp4',
+                hasChoice: false,
+                nextScene: 'main2'
+            },
+            main2: {
+                video: '主线2.mp4',
+                hasChoice: true,
+                choiceTitle: '你来到了心渊之地...',
+                choices: [
+                    { text: '留在心渊', nextScene: 'ending1' },
+                    { text: '离开心渊', nextScene: 'ending2' }
+                ]
+            },
+            ending1: {
+                video: '结局1.mp4',
+                hasChoice: false,
+                isEnding: true
+            },
+            ending2: {
+                video: '结局2.mp4',
+                hasChoice: false,
+                isEnding: true
+            }
+        };
+
+        // 开始观影
+        function startMovie() {
+            console.log('开始观影函数被调用');
+            
+            try {
+                // 检查DOM元素是否存在
+                if (!startOverlay || !movieControls || !progressContainer) {
+                    console.error('DOM元素缺失:', {
+                        startOverlay: !!startOverlay,
+                        movieControls: !!movieControls,
+                        progressContainer: !!progressContainer,
+                        video: !!video
+                    });
+                    return;
+                }
+                
+                // 检查视频元素状态
+                console.log('视频元素状态:', {
+                    video: video,
+                    src: video.src,
+                    readyState: video.readyState,
+                    networkState: video.networkState,
+                    error: video.error
+                });
+                
+                startOverlay.classList.add('hidden');
+                movieControls.classList.remove('hidden');
+                progressContainer.classList.remove('hidden');
+                
+                console.log('界面元素已更新，开始播放场景');
+                
+                // 清除之前的事件监听器
+                video.onloadeddata = null;
+                video.onended = null;
+                
+                playScene('start');
+                
+                console.log('开始观影函数执行完成');
+                
+            } catch (error) {
+                console.error('开始观影函数执行失败:', error);
+                console.error('错误堆栈:', error.stack);
+            }
+        }
+
+        // 播放场景
+        function playScene(sceneId) {
+            console.log('播放场景:', sceneId);
+            currentScene = sceneId;
+            const scene = storyConfig[sceneId];
+            
+            if (scene) {
+                console.log('找到场景配置:', scene);
+                
+                try {
+                    // 暂停当前视频，避免频闪
+                    video.pause();
+                    
+                    // 清除之前的事件监听器，避免重复绑定
+                    video.onloadeddata = null;
+                    video.onended = null;
+                    video.onerror = null;
+                    
+                    console.log('设置视频源:', scene.video);
+                    
+                    // 延迟设置新视频源，避免频闪
+                    setTimeout(() => {
+                        video.src = scene.video;
+                        console.log('开始加载视频...');
+                        video.load();
+                        
+                        video.onloadeddata = function() {
+                            console.log('视频数据加载完成，时长:', video.duration);
+                            // 确保从视频开头开始播放
+                            video.currentTime = 0;
+                            
+                            // 延迟播放，确保视频完全加载
+                            setTimeout(() => {
+                                video.play();
+                                console.log('开始播放视频');
+                            }, 200);
+                        };
+                        
+                        video.onended = function() {
+                            console.log('视频播放结束');
+                            handleVideoEnded();
+                        };
+                        
+                        // 错误处理
+                        video.onerror = function(e) {
+                            console.error('视频加载错误:', e);
+                            console.error('视频错误代码:', video.error);
+                        };
+                        
+                    }, 100);
+                    
+                } catch (error) {
+                    console.error('播放场景失败:', error);
+                    console.error('错误堆栈:', error.stack);
+                }
+            } else {
+                console.error('未找到场景配置:', sceneId);
+            }
+        }
+
+        // 处理视频结束
+        function handleVideoEnded() {
+            console.log('处理视频结束，当前场景:', currentScene);
+            const scene = storyConfig[currentScene];
+            
+            // 防止重复触发
+            video.onended = null;
+            
+            if (scene.hasChoice) {
+                showChoiceOverlay();
+            } else if (scene.isEnding) {
+                showEndingChoice();
+            } else if (scene.nextScene) {
+                // 延迟播放下一个场景，避免频闪
+                setTimeout(() => {
+                    playScene(scene.nextScene);
+                }, 500);
+            }
+        }
+
+        // 显示选择界面
+        function showChoiceOverlay() {
+            const scene = storyConfig[currentScene];
+            choiceTitle.textContent = scene.choiceTitle;
+            
+            choiceButtons.innerHTML = '';
+            scene.choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = 'choice-btn';
+                button.textContent = choice.text;
+                button.onclick = () => makeChoice(choice.nextScene);
+                choiceButtons.appendChild(button);
+            });
+            
+            choiceOverlay.classList.remove('hidden');
+        }
+
+        // 显示结局选择
+        function showEndingChoice() {
+            choiceTitle.textContent = '故事已经结束，你想重新体验吗？';
+            
+            choiceButtons.innerHTML = '';
+            
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'choice-btn';
+            restartBtn.textContent = '重新开始';
+            restartBtn.onclick = () => {
+                choiceOverlay.classList.add('hidden');
+                backToStart();
+            };
+            
+            choiceButtons.appendChild(restartBtn);
+            choiceOverlay.classList.remove('hidden');
+        }
+
+        // 做出选择
+        function makeChoice(nextScene) {
+            choiceOverlay.classList.add('hidden');
+            playScene(nextScene);
+        }
+
+        // 播放/暂停切换
+        function togglePlay() {
+            if (video.paused) {
+                video.play();
+            } else {
+                video.pause();
+            }
+        }
+
+        // 重新开始
+        function restartMovie() {
+            // 确保从视频开头开始播放
+            video.currentTime = 0;
+            video.play();
+            console.log('重新开始播放，当前时间:', video.currentTime);
+        }
+
+        // 返回开始界面
+        function backToStart() {
+            // 清除事件监听器，重置状态
+            video.onloadeddata = null;
+            video.onended = null;
+            
+            video.pause();
+            video.currentTime = 0;
+            startOverlay.classList.remove('hidden');
+            movieControls.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            choiceOverlay.classList.add('hidden');
+            currentScene = 'start';
+            
+            console.log('返回开始界面，视频状态已重置');
+        }
+
+        // 检查视频是否支持跳转
+        function isVideoSeekable() {
+            if (video.seekable.length === 0) {
+                return false;
+            }
+            
+            // 检查是否有覆盖整个视频范围的seekable区间
+            for (let i = 0; i < video.seekable.length; i++) {
+                const start = video.seekable.start(i);
+                const end = video.seekable.end(i);
+                
+                console.log(`Seekable范围 ${i}: [${start}, ${end}], 视频时长: ${video.duration}`);
+                
+                if (start <= 0.1 && end >= video.duration - 0.1) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        // 检查视频兼容性
+        function checkVideoCompatibility() {
+            console.log('检查视频跳转兼容性:', {
+                currentScene: currentScene,
+                videoSrc: video.src,
+                duration: video.duration,
+                seekableLength: video.seekable.length,
+                readyState: video.readyState,
+                networkState: video.networkState
+            });
+            
+            // 详细检查seekable范围
+            if (video.seekable.length > 0) {
+                for (let i = 0; i < video.seekable.length; i++) {
+                    console.log(`Seekable范围 ${i}: [${video.seekable.start(i)}, ${video.seekable.end(i)}]`);
+                }
+            }
+            
+            if (!isVideoSeekable()) {
+                console.log('当前视频不支持跳转，尝试激活跳转能力...');
+                activateVideoSeeking();
+            } else {
+                console.log('当前视频支持跳转');
+            }
+        }
+
+        // 激活视频跳转能力
+        function activateVideoSeeking() {
+            console.log('尝试激活视频跳转能力...');
+            
+            // 方法1: 强制预加载
+            video.preload = 'auto';
+            
+            // 方法2: 尝试微小跳转激活
+            if (video.duration > 0) {
+                const originalTime = video.currentTime;
+                
+                try {
+                    // 尝试跳转到开始位置
+                    video.currentTime = 0.1;
+                    console.log('尝试微小跳转到0.1秒');
+                    
+                    setTimeout(() => {
+                        if (isVideoSeekable()) {
+                            console.log('跳转激活成功！');
+                        } else {
+                            console.log('跳转激活失败，尝试重新加载...');
+                            
+                            // 方法3: 重新加载视频
+                            const currentSrc = video.src;
+                            video.src = '';
+                            setTimeout(() => {
+                                video.src = currentSrc;
+                                video.load();
+                                console.log('视频重新加载完成');
+                            }, 100);
+                        }
+                        
+                        // 恢复原时间
+                        video.currentTime = originalTime;
+                    }, 200);
+                    
+                } catch (e) {
+                    console.log('激活跳转失败:', e.message);
+                }
+            }
+        }
+
+        // 强制跳转方案（适用于不支持跳转的视频）
+        function forceSeek(targetTime) {
+            console.log('使用强制跳转方案，目标时间:', targetTime);
+            
+            const scene = storyConfig[currentScene];
+            if (!scene) return;
+            
+            // 方法1: 暂停后跳转
+            const wasPlaying = !video.paused;
+            video.pause();
+            
+            try {
+                video.currentTime = targetTime;
+                console.log('强制跳转方法1成功');
+                if (wasPlaying) video.play();
+                return;
+            } catch (e1) {
+                console.log('强制跳转方法1失败:', e1.message);
+            }
+            
+            // 方法2: 重新加载视频到指定位置
+            try {
+                const originalSrc = video.src;
+                video.src = scene.video + '#t=' + targetTime;
+                video.load();
+                
+                video.onloadeddata = function() {
+                    console.log('强制跳转方法2成功');
+                    if (wasPlaying) video.play();
+                };
+            } catch (e2) {
+                console.log('强制跳转方法2失败:', e2.message);
+                // 恢复原状态
+                if (wasPlaying) video.play();
+            }
+        }
+
+        // 更新进度条
+        function updateProgress() {
+            if (video.duration && !isDragging) {
+                const progress = (video.currentTime / video.duration) * 100;
+                progressBar.style.width = progress + '%';
+            }
+        }
+
+        // 处理进度条点击
+        function handleProgressClick(e) {
+            if (isDragging) return;
+            
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const rect = progressContainer.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(clickX / rect.width, 1));
+            const targetTime = percentage * video.duration;
+            
+            console.log('进度条点击:', { 
+                clickX, 
+                width: rect.width, 
+                percentage, 
+                duration: video.duration,
+                currentTime: video.currentTime,
+                targetTime: targetTime,
+                readyState: video.readyState,
+                seekable: video.seekable.length,
+                currentScene: currentScene,
+                currentVideo: video.src
+            });
+            
+            if (video.duration && video.duration > 0 && video.readyState >= 1) {
+                // 检查视频是否支持跳转
+                if (isVideoSeekable()) {
+                    console.log('视频支持跳转，使用渐进式跳转');
+                    progressiveSeek(targetTime);
+                } else {
+                    console.log('视频不支持跳转，使用强制跳转方案');
+                    forceSeek(targetTime);
+                }
+            } else {
+                console.log('视频状态异常:', { 
+                    duration: video.duration, 
+                    readyState: video.readyState,
+                    seekable: video.seekable.length
+                });
+            }
+        }
+        
+        // 处理进度条拖拽
+        let dragStartX = 0;
+        let dragStartTime = 0;
+        
+        function handleProgressDragStart(e) {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartTime = video.currentTime;
+            
+            // 暂停播放，避免拖拽时视频继续播放
+            if (!video.paused) {
+                video.pause();
+            }
+            
+            console.log('开始拖拽进度条');
+            e.preventDefault();
+        }
+        
+        function handleProgressDragMove(e) {
+            if (!isDragging) return;
+            
+            const rect = progressContainer.getBoundingClientRect();
+            const dragX = e.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(1, dragX / rect.width));
+            const targetTime = percentage * video.duration;
+            
+            // 实时更新进度条显示
+            updateProgressDisplay(targetTime);
+            
+            e.preventDefault();
+        }
+        
+        function handleProgressDragEnd(e) {
+            if (!isDragging) return;
+            
+            isDragging = false;
+            const rect = progressContainer.getBoundingClientRect();
+            const dragX = e.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(1, dragX / rect.width));
+            const targetTime = percentage * video.duration;
+            
+            console.log('拖拽结束，跳转到:', targetTime);
+            
+            // 检查视频是否支持跳转
+            if (isVideoSeekable()) {
+                progressiveSeek(targetTime);
+            } else {
+                forceSeek(targetTime);
+            }
+            
+            // 恢复播放
+            if (video.paused && dragStartTime !== video.currentTime) {
+                video.play();
+            }
+            
+            e.preventDefault();
+        }
+        
+        // 更新进度条显示（不实际跳转）
+        function updateProgressDisplay(currentTime) {
+            if (!video.duration || video.duration <= 0) return;
+            
+            const percentage = Math.max(0, Math.min(1, currentTime / video.duration));
+            progressBar.style.width = (percentage * 100) + '%';
+            
+            // 更新时间显示
+            if (typeof currentTimeDisplay !== 'undefined') {
+                currentTimeDisplay.textContent = formatTime(currentTime);
+            }
+        }
+        
+        // 备用跳转方案
+        function fallbackSeek(targetTime) {
+            console.log('使用备用跳转方案，目标时间:', targetTime);
+            const scene = storyConfig[currentScene];
+            if (scene) {
+                // 尝试多种方法
+                try {
+                    // 方法1: 直接设置currentTime
+                    video.currentTime = targetTime;
+                    console.log('方法1 - 直接设置时间成功');
+                } catch (e1) {
+                    console.log('方法1失败:', e1);
+                    try {
+                        // 方法2: 暂停后设置时间
+                        const wasPlaying = !video.paused;
+                        video.pause();
+                        video.currentTime = targetTime;
+                        if (wasPlaying) video.play();
+                        console.log('方法2 - 暂停后设置时间成功');
+                    } catch (e2) {
+                        console.log('方法2失败:', e2);
+                        try {
+                            // 方法3: 重新加载视频到指定位置
+                            const originalSrc = video.src;
+                            video.src = scene.video + '#t=' + targetTime;
+                            video.load();
+                            video.onloadeddata = function() {
+                                video.currentTime = targetTime;
+                                if (!video.paused) video.play();
+                                console.log('方法3 - 重新加载视频成功');
+                            };
+                        } catch (e3) {
+                            console.log('方法3失败:', e3);
+                            console.log('所有跳转方法都失败');
+                        }
+                    }
+                }
+            }
+        }
+        
+        // 渐进式跳转 - 尝试多种方法进行跳转
+        function progressiveSeek(targetTime) {
+            console.log('progressiveSeek 调试:', { 
+                目标时间: targetTime, 
+                当前时间: video.currentTime,
+                持续时间: video.duration
+            });
+            
+            const clampedTime = Math.max(0, Math.min(targetTime, video.duration));
+            
+            try {
+                video.currentTime = clampedTime;
+                console.log(`成功设置 currentTime 到 ${clampedTime}`);
+            } catch (error) {
+                console.log(`设置 currentTime 失败: ${error.message}，尝试备用方案`);
+                fallbackSeek(clampedTime);
+            }
+        }
+
+        // 处理进度条拖拽（已整合进 handleProgressDragStart/Move/End）
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            switch(e.code) {
+                case 'Space':
+                    e.preventDefault();
+                    togglePlay();
+                    break;
+                case 'KeyR':
+                    restartMovie();
+                    break;
+                case 'Escape':
+                    backToStart();
+                    break;
+            }
+        });
+
+        // 添加事件监听器
+        video.addEventListener('timeupdate', updateProgress);
+        progressContainer.addEventListener('click', handleProgressClick);
+        
+        // 添加拖拽事件监听器（如果progressHandle存在）
+        if (progressHandle) {
+            console.log('进度条拖拽手柄已找到，添加拖拽事件');
+            progressHandle.addEventListener('mousedown', handleProgressDragStart);
+            document.addEventListener('mousemove', handleProgressDragMove);
+            document.addEventListener('mouseup', handleProgressDragEnd);
+            
+            // 支持触摸设备的拖拽
+            progressHandle.addEventListener('touchstart', function(e) {
+                handleProgressDragStart(e.touches[0]);
+            });
+            
+            document.addEventListener('touchmove', function(e) {
+                if (isDragging) {
+                    handleProgressDragMove(e.touches[0]);
+                }
+            });
+            
+            document.addEventListener('touchend', function(e) {
+                if (isDragging) {
+                    handleProgressDragEnd(e.changedTouches[0]);
+                }
+            });
+        } else {
+            console.log('进度条拖拽手柄未找到，仅启用点击跳转功能');
+        }
+
+        console.log('虚镜之下交互式电影已加载完成');
+    </script>
+</body>
+</html>
